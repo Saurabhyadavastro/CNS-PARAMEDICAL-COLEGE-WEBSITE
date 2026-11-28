@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   Phone, 
-  Mail,
+  Mail, 
   Clock, 
   MapPin, 
   Menu, 
@@ -10,7 +10,8 @@ import {
   ChevronDown, 
   AlertCircle,
   FileText,
-  Lock
+  Lock,
+  ExternalLink
 } from 'lucide-react';
 import { siteConfig } from '../../content/siteConfig';
 import { Button } from '../ui/Button';
@@ -20,25 +21,122 @@ export const Header: React.FC = () => {
   const { openEnquiryModal } = useEnquiryModal();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [coursesDropdownOpen, setCoursesDropdownOpen] = useState(false);
+  const [newStudentsDropdownOpen, setNewStudentsDropdownOpen] = useState(false);
+  const [mobileNewStudentsOpen, setMobileNewStudentsOpen] = useState(false);
+
+  const newStudentsContainerRef = useRef<HTMLDivElement>(null);
+  const newStudentsTriggerRef = useRef<HTMLButtonElement>(null);
+  const newStudentsMenuItemsRef = useRef<(HTMLAnchorElement | null)[]>([]);
+
   const location = useLocation();
+  const isAdmissionApply = location.pathname === '/admission/apply';
+
+  // New Students Dropdown items
+  const newStudentsItems = [
+    {
+      label: 'Download Marksheet / Diploma / Registration',
+      href: 'https://online.upsmfac.org/Online/frm_DownloadCertificate.aspx',
+      isExternal: true,
+      screenReaderNote: 'opens UPSMFAC portal in a new tab',
+    },
+    {
+      label: 'Result',
+      href: 'https://online.upsmfac.org/Online/Result.aspx',
+      isExternal: true,
+      screenReaderNote: 'opens UPSMFAC portal in a new tab',
+    },
+    {
+      label: 'Admission Application Form',
+      path: '/admission/apply',
+      isExternal: false,
+    },
+  ];
 
   // Close menus when route changes
   useEffect(() => {
     setMobileMenuOpen(false);
     setCoursesDropdownOpen(false);
+    setNewStudentsDropdownOpen(false);
+    if (location.pathname === '/admission/apply') {
+      setMobileNewStudentsOpen(true);
+    }
   }, [location.pathname]);
+
+  // Handle outside click to close New Students dropdown
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      if (
+        newStudentsContainerRef.current &&
+        !newStudentsContainerRef.current.contains(e.target as Node)
+      ) {
+        setNewStudentsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   // Handle escape key to close menu
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (newStudentsDropdownOpen) {
+          setNewStudentsDropdownOpen(false);
+          newStudentsTriggerRef.current?.focus();
+        }
         setMobileMenuOpen(false);
         setCoursesDropdownOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [newStudentsDropdownOpen]);
+
+  // Keyboard handlers for New Students trigger
+  const handleNewStudentsTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setNewStudentsDropdownOpen(true);
+      requestAnimationFrame(() => {
+        newStudentsMenuItemsRef.current[0]?.focus();
+      });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setNewStudentsDropdownOpen(true);
+      requestAnimationFrame(() => {
+        newStudentsMenuItemsRef.current[newStudentsItems.length - 1]?.focus();
+      });
+    } else if (e.key === 'Escape' && newStudentsDropdownOpen) {
+      e.preventDefault();
+      setNewStudentsDropdownOpen(false);
+      newStudentsTriggerRef.current?.focus();
+    }
+  };
+
+  // Keyboard handlers for New Students dropdown items
+  const handleNewStudentsItemKeyDown = (index: number, e: React.KeyboardEvent<HTMLAnchorElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const nextIndex = (index + 1) % newStudentsItems.length;
+      newStudentsMenuItemsRef.current[nextIndex]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prevIndex = (index - 1 + newStudentsItems.length) % newStudentsItems.length;
+      newStudentsMenuItemsRef.current[prevIndex]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      newStudentsMenuItemsRef.current[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      newStudentsMenuItemsRef.current[newStudentsItems.length - 1]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setNewStudentsDropdownOpen(false);
+      newStudentsTriggerRef.current?.focus();
+    } else if (e.key === 'Tab') {
+      setNewStudentsDropdownOpen(false);
+    }
+  };
 
   const navLinks = [
     { label: 'Home', path: '/' },
@@ -55,7 +153,6 @@ export const Header: React.FC = () => {
     },
     { label: 'Faculty', path: '/faculty' },
     { label: 'Campus Gallery', path: '/gallery' },
-    { label: 'Notices', path: '/notices' },
     { label: 'Contact', path: '/contact' },
   ];
 
@@ -73,7 +170,7 @@ export const Header: React.FC = () => {
               title="Open campus location on Google Maps"
             >
               <MapPin className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
-              <span>Samdhan, Kannauj, UP (209735)</span>
+              <span>Lakhaiyamau, Gursahaiganj, Kannauj (209722)</span>
             </a>
             <span className="hidden lg:inline-flex items-center gap-1.5 text-slate-300">
               <Clock className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
@@ -83,12 +180,12 @@ export const Header: React.FC = () => {
 
           <div className="flex items-center gap-3 text-slate-300">
             <a
-              href={`tel:${siteConfig.contact.phone.replace(/[^0-9+]/g, '')}`}
+              href="tel:+919839536563"
               className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
             >
               <Phone className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline text-slate-400">Helpline:</span>
-              <span className="text-white font-semibold">{siteConfig.contact.phone}</span>
+              <span className="text-white font-semibold">+91 9839536563</span>
             </a>
             <span className="text-navy-border hidden lg:inline">|</span>
             <a
@@ -140,60 +237,147 @@ export const Header: React.FC = () => {
                 {siteConfig.collegeName}
               </div>
               <div className="text-[11px] sm:text-xs text-ink-muted truncate">
-                Est. {siteConfig.establishedYear} · Samdhan, Kannauj
+                Est. {siteConfig.establishedYear} · Gursahaiganj, Kannauj
               </div>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Main Navigation">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1.5" aria-label="Main Navigation">
             {navLinks.map((item) => {
               if (item.children) {
                 return (
-                  <div key={item.label} className="relative group">
-                    <button
-                      type="button"
-                      onClick={() => setCoursesDropdownOpen(!coursesDropdownOpen)}
-                      onBlur={(e) => {
-                        if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) {
-                          setCoursesDropdownOpen(false);
-                        }
-                      }}
-                      aria-expanded={coursesDropdownOpen}
-                      aria-haspopup="true"
-                      className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
-                        location.pathname.startsWith('/courses')
-                          ? 'text-brand bg-brand-faint'
-                          : 'text-ink hover:text-brand hover:bg-surface-light'
-                      }`}
-                    >
-                      <span>{item.label}</span>
-                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                  <React.Fragment key={item.label}>
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => setCoursesDropdownOpen(!coursesDropdownOpen)}
+                        onBlur={(e) => {
+                          if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) {
+                            setCoursesDropdownOpen(false);
+                          }
+                        }}
+                        aria-expanded={coursesDropdownOpen}
+                        aria-haspopup="true"
+                        className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
+                          location.pathname.startsWith('/courses')
+                            ? 'text-brand bg-brand-faint'
+                            : 'text-ink hover:text-brand hover:bg-surface-light'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                      </button>
 
-                    {/* Dropdown Menu */}
-                    <div
-                      className={`absolute left-0 mt-1 w-64 rounded-md shadow-dropdown bg-surface border border-border-subtle py-2 z-50 transition-all ${
-                        coursesDropdownOpen
-                          ? 'opacity-100 visible'
-                          : 'opacity-0 invisible group-hover:opacity-100 group-hover:visible'
-                      }`}
-                      role="menu"
-                    >
-                      {item.children.map((subItem) => (
-                        <Link
-                          key={subItem.path}
-                          to={subItem.path}
-                          role="menuitem"
-                          className={`block px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors hover:bg-surface-light hover:text-brand focus-ring ${
-                            location.pathname === subItem.path ? 'text-brand bg-brand-faint font-bold' : 'text-ink'
-                          }`}
-                        >
-                          {subItem.label}
-                        </Link>
-                      ))}
+                      {/* Dropdown Menu */}
+                      <div
+                        className={`absolute left-0 mt-1 w-64 rounded-md shadow-dropdown bg-surface border border-border-subtle py-2 z-50 transition-all ${
+                          coursesDropdownOpen
+                            ? 'opacity-100 visible'
+                            : 'opacity-0 invisible group-hover:opacity-100 group-hover:visible'
+                        }`}
+                        role="menu"
+                      >
+                        {item.children.map((subItem) => (
+                          <Link
+                            key={subItem.path}
+                            to={subItem.path}
+                            role="menuitem"
+                            className={`block px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors hover:bg-surface-light hover:text-brand focus-ring ${
+                              location.pathname === subItem.path ? 'text-brand bg-brand-faint font-bold' : 'text-ink'
+                            }`}
+                          >
+                            {subItem.label}
+                          </Link>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+
+                    {/* New Students Dropdown */}
+                    <div ref={newStudentsContainerRef} className="relative">
+                      <button
+                        ref={newStudentsTriggerRef}
+                        type="button"
+                        id="new-students-trigger"
+                        aria-haspopup="true"
+                        aria-expanded={newStudentsDropdownOpen}
+                        aria-controls="new-students-menu"
+                        onClick={() => {
+                          setNewStudentsDropdownOpen((prev) => !prev);
+                          setCoursesDropdownOpen(false);
+                        }}
+                        onKeyDown={handleNewStudentsTriggerKeyDown}
+                        className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
+                          isAdmissionApply
+                            ? 'text-brand bg-brand-faint'
+                            : 'text-ink hover:text-brand hover:bg-surface-light'
+                        }`}
+                      >
+                        <span>Student</span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            newStudentsDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      {/* Dropdown Menu */}
+                      {newStudentsDropdownOpen && (
+                        <div
+                          id="new-students-menu"
+                          role="menu"
+                          aria-labelledby="new-students-trigger"
+                          className="absolute left-0 mt-1 w-72 rounded-md shadow-dropdown bg-surface border border-border-subtle py-2 z-50"
+                        >
+                          {newStudentsItems.map((subItem, idx) => {
+                            if (subItem.isExternal) {
+                              return (
+                                <a
+                                  key={subItem.href}
+                                  ref={(el) => {
+                                    newStudentsMenuItemsRef.current[idx] = el;
+                                  }}
+                                  href={subItem.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  role="menuitem"
+                                  onKeyDown={(e) => handleNewStudentsItemKeyDown(idx, e)}
+                                  className="flex items-center justify-between px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors hover:bg-surface-light hover:text-brand text-ink focus-ring group/item"
+                                >
+                                  <span className="flex-1 leading-snug">{subItem.label}</span>
+                                  <ExternalLink
+                                    className="w-3.5 h-3.5 text-ink-light group-hover/item:text-brand shrink-0 ml-2"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="sr-only">opens UPSMFAC portal in a new tab</span>
+                                </a>
+                              );
+                            }
+
+                            const isItemActive = location.pathname === subItem.path;
+                            return (
+                              <Link
+                                key={subItem.path}
+                                ref={(el) => {
+                                  newStudentsMenuItemsRef.current[idx] = el;
+                                }}
+                                to={subItem.path!}
+                                role="menuitem"
+                                onClick={() => setNewStudentsDropdownOpen(false)}
+                                onKeyDown={(e) => handleNewStudentsItemKeyDown(idx, e)}
+                                className={`block px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors hover:bg-surface-light hover:text-brand focus-ring ${
+                                  isItemActive ? 'text-brand bg-brand-faint font-bold' : 'text-ink'
+                                }`}
+                              >
+                                {subItem.label}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
                 );
               }
 
@@ -202,7 +386,7 @@ export const Header: React.FC = () => {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
+                  className={`px-2.5 xl:px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
                     isActive
                       ? 'text-brand bg-brand-faint'
                       : 'text-ink hover:text-brand hover:bg-surface-light'
@@ -298,7 +482,7 @@ export const Header: React.FC = () => {
                       C.N.S. College
                     </span>
                     <span className="text-[11px] text-ink-muted block">
-                      Samdhan, Kannauj
+                      Gursahaiganj, Kannauj
                     </span>
                   </div>
                 </Link>
@@ -348,6 +532,71 @@ export const Header: React.FC = () => {
                         ))}
                       </div>
                     )}
+
+                    {/* New Students Accordion (Rendered right after Courses item in mobile) */}
+                    {item.children && (
+                      <div className="my-1 border-y border-border-subtle/50 py-1">
+                        <button
+                          type="button"
+                          onClick={() => setMobileNewStudentsOpen((prev) => !prev)}
+                          aria-expanded={mobileNewStudentsOpen}
+                          aria-controls="mobile-new-students-accordion"
+                          className={`w-full flex items-center justify-between py-2.5 px-3 rounded-md text-sm sm:text-base font-semibold transition-colors focus-ring ${
+                            isAdmissionApply
+                              ? 'text-brand bg-brand-faint'
+                              : 'text-ink hover:bg-surface-light hover:text-brand'
+                          }`}
+                        >
+                          <span>Student</span>
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform duration-200 ${
+                              mobileNewStudentsOpen ? 'rotate-180 text-brand' : 'text-ink-muted'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {mobileNewStudentsOpen && (
+                          <div
+                            id="mobile-new-students-accordion"
+                            className="pl-4 border-l-2 border-brand/20 ml-3 my-1 flex flex-col gap-1 py-1"
+                          >
+                            {newStudentsItems.map((subItem) => {
+                              if (subItem.isExternal) {
+                                return (
+                                  <a
+                                    key={subItem.href}
+                                    href={subItem.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="flex items-center justify-between py-2 px-2.5 text-xs sm:text-sm rounded text-ink-muted hover:text-brand hover:bg-surface-light transition-colors focus-ring"
+                                  >
+                                    <span className="leading-snug">{subItem.label}</span>
+                                    <ExternalLink className="w-3.5 h-3.5 text-ink-light shrink-0 ml-1.5" aria-hidden="true" />
+                                    <span className="sr-only">opens UPSMFAC portal in a new tab</span>
+                                  </a>
+                                );
+                              }
+                              return (
+                                <Link
+                                  key={subItem.path}
+                                  to={subItem.path!}
+                                  onClick={() => setMobileMenuOpen(false)}
+                                  className={`block py-2 px-2.5 text-xs sm:text-sm rounded transition-colors focus-ring ${
+                                    location.pathname === subItem.path
+                                      ? 'text-brand font-bold bg-brand-faint/70'
+                                      : 'text-ink-muted hover:text-brand hover:bg-surface-light'
+                                  }`}
+                                >
+                                  {subItem.label}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </nav>
@@ -378,7 +627,7 @@ export const Header: React.FC = () => {
                 <div className="bg-surface-light rounded-xl p-3.5 border border-border-subtle space-y-3 text-xs shadow-xs">
                   {/* Phone Helpline with click-to-call */}
                   <a
-                    href={`tel:${siteConfig.contact.phone.replace(/[^0-9+]/g, '')}`}
+                    href="tel:+919839536563"
                     className="flex items-center gap-3 text-ink hover:text-brand transition-colors group p-1 -m-1 rounded-md"
                   >
                     <div className="w-8 h-8 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0 group-hover:bg-brand group-hover:text-white transition-colors">
@@ -386,7 +635,7 @@ export const Header: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="text-2xs text-ink-muted block">Admission Helpline (Call / WhatsApp)</span>
-                      <span className="font-bold text-ink group-hover:text-brand text-xs sm:text-sm">{siteConfig.contact.phone}</span>
+                      <span className="font-bold text-ink group-hover:text-brand text-xs sm:text-sm">+91 9839536563</span>
                     </div>
                   </a>
 
@@ -428,7 +677,7 @@ export const Header: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-2xs text-ink-muted block group-hover:text-brand">Campus Location (Open in Maps)</span>
-                      <span className="text-ink text-xs leading-snug group-hover:text-brand">Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj (209735)</span>
+                      <span className="text-ink text-xs leading-snug group-hover:text-brand">Lakhaiyamau, Gursahaiganj, Kannauj (209722)</span>
                     </div>
                   </a>
 

@@ -12,6 +12,7 @@ import { Faculty } from './pages/Faculty';
 import { Gallery } from './pages/Gallery';
 import { Notices } from './pages/Notices';
 import { Contact } from './pages/Contact';
+import { AdmissionApply } from './pages/AdmissionApply';
 
 // Admin System Imports
 import { AdminAuthProvider } from './admin/AdminAuthContext';
@@ -22,6 +23,7 @@ import { AdminDashboard } from './admin/pages/AdminDashboard';
 import { AdminStaff } from './admin/pages/AdminStaff';
 import { AdminNotices } from './admin/pages/AdminNotices';
 import { AdminEnquiries } from './admin/pages/AdminEnquiries';
+import { AdminAdmissions } from './admin/pages/AdminAdmissions';
 
 // Automatically scroll to top on route navigation
 const ScrollToTop: React.FC = () => {
@@ -61,6 +63,7 @@ export const App: React.FC = () => {
                 <Route path="/gallery" element={<Gallery />} />
                 <Route path="/notices" element={<Notices />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/admission/apply" element={<AdmissionApply />} />
               </Route>
 
               {/* Admin Area Authentication */}
@@ -76,6 +79,7 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<AdminDashboard />} />
+                <Route path="admissions" element={<AdminAdmissions />} />
                 <Route path="enquiries" element={<AdminEnquiries />} />
                 <Route path="staff" element={<AdminStaff />} />
                 <Route path="notices" element={<AdminNotices />} />

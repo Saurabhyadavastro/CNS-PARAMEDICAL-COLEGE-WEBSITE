@@ -6,7 +6,8 @@ import {
   Bell, 
   ArrowRight, 
   PlusCircle, 
-  RefreshCw 
+  RefreshCw,
+  GraduationCap
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { 
@@ -28,6 +29,8 @@ export const AdminDashboard: React.FC = () => {
     totalEnquiries: 0,
     totalStaff: 0,
     activeNotices: 0,
+    newApplications: 0,
+    totalApplications: 0,
   });
   const [recentEnquiries, setRecentEnquiries] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,11 +64,27 @@ export const AdminDashboard: React.FC = () => {
 
       if (noticesError) throw noticesError;
 
+      // 4. Admission Applications count (new and total)
+      const { count: newAppCount, error: newAppError } = await supabase
+        .from('admission_applications')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'new');
+
+      if (newAppError) console.error('Admission applications fetch error:', newAppError);
+
+      const { count: totalAppCount, error: totalAppError } = await supabase
+        .from('admission_applications')
+        .select('*', { count: 'exact', head: true });
+
+      if (totalAppError) console.error('Total applications fetch error:', totalAppError);
+
       setMetrics({
         newEnquiries: newCount,
         totalEnquiries: allEnq.length,
         totalStaff: staffCount || 0,
         activeNotices: noticesCount || 0,
+        newApplications: newAppCount || 0,
+        totalApplications: totalAppCount || 0,
       });
       setRecentEnquiries(allEnq.slice(0, 5));
     } catch (err) {
@@ -119,8 +138,50 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Key Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        {/* Card 1: New Enquiries */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Card 1: New Admission Applications */}
+        <Link to="/admin/admissions" className="group block focus-ring rounded-xl">
+          <Card
+            variant="default"
+            padding="lg"
+            className="border-t-4 border-t-brand hover:shadow-card-hover transition-all h-full flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-bold text-ink-muted uppercase tracking-wider">
+                  New admission applications
+                </span>
+                <div className="w-10 h-10 rounded-lg bg-brand-faint text-brand flex items-center justify-center">
+                  <GraduationCap className="w-5 h-5" aria-hidden="true" />
+                </div>
+              </div>
+
+              {isLoading ? (
+                <Skeleton variant="text" className="h-10 w-24 my-2" />
+              ) : (
+                <div className="flex items-baseline gap-2 my-2">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-ink">
+                    {metrics.newApplications}
+                  </span>
+                  <span className="text-xs font-semibold text-brand bg-brand-faint px-2 py-0.5 rounded">
+                    New Applications
+                  </span>
+                </div>
+              )}
+
+              <p className="text-xs text-ink-muted">
+                {isLoading ? 'Loading...' : `Out of ${metrics.totalApplications} total online applications.`}
+              </p>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-border-subtle flex items-center justify-between text-xs font-bold text-brand group-hover:text-brand-dark">
+              <span>Review Admissions</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </div>
+          </Card>
+        </Link>
+
+        {/* Card 2: New Enquiries */}
         <Link to="/admin/enquiries" className="group block focus-ring rounded-xl">
           <Card
             variant="default"
@@ -162,7 +223,7 @@ export const AdminDashboard: React.FC = () => {
           </Card>
         </Link>
 
-        {/* Card 2: Staff Directory */}
+        {/* Card 3: Staff Directory */}
         <Link to="/admin/staff" className="group block focus-ring rounded-xl">
           <Card
             variant="default"
@@ -204,7 +265,7 @@ export const AdminDashboard: React.FC = () => {
           </Card>
         </Link>
 
-        {/* Card 3: Active Notices */}
+        {/* Card 4: Active Notices */}
         <Link to="/admin/notices" className="group block focus-ring rounded-xl">
           <Card
             variant="default"
@@ -249,8 +310,13 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Quick Action Buttons & Shortcuts */}
       <div className="flex flex-wrap items-center gap-3">
+        <Link to="/admin/admissions">
+          <Button variant="primary" size="md" leftIcon={<GraduationCap className="w-4 h-4" />}>
+            Manage Admissions
+          </Button>
+        </Link>
         <Link to="/admin/enquiries">
-          <Button variant="primary" size="md" leftIcon={<Inbox className="w-4 h-4" />}>
+          <Button variant="secondary" size="md" leftIcon={<Inbox className="w-4 h-4" />}>
             View All Enquiries
           </Button>
         </Link>

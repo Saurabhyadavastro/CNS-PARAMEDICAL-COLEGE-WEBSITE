@@ -19,7 +19,7 @@ export const Contact: React.FC = () => {
     <div className="flex flex-col">
       <SEO
         title="Contact & Admissions Desk"
-        description="Contact C.N.S. Paramedical and Nursing College, Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh – 209735. Hours: Mon–Sat, 9:30 AM – 4:30 PM. Submit an admission enquiry online."
+        description="Contact C.N.S. Paramedical and Nursing College, Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722. Hours: Mon–Sat, 9:30 AM – 4:30 PM. Submit an admission enquiry online."
       />
 
       {/* Header */}
@@ -33,7 +33,7 @@ export const Contact: React.FC = () => {
               Get in Touch with Admissions Desk
             </h1>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed">
-              We welcome prospective nursing candidates, parents, and visitors to our campus in Samdhan, Kannauj. Submit an inquiry or visit during official hours.
+              We welcome prospective nursing candidates, parents, and visitors to our campus in Gursahaiganj, Kannauj. Submit an inquiry or visit during official hours.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export const Contact: React.FC = () => {
                 <div className="flex items-start gap-3 pt-3 border-t border-border-subtle">
                   <Phone className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <span className="font-bold text-ink block">Telephone Desk:</span>
+                    <span className="font-bold text-ink block">Enquiry Mobile Number:</span>
                     <a
                       href={`tel:${siteConfig.contact.phone.replace(/[^0-9+]/g, '')}`}
                       className="text-brand hover:text-brand-dark font-bold text-base hover:underline transition-colors focus-ring rounded"

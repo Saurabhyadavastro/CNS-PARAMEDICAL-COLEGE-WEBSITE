@@ -310,7 +310,7 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseIdOverride }) 
                 </div>
                 <div>
                   <span className="text-ink-light block text-xs">Admissions Office:</span>
-                  <span className="text-ink">Lakhaiyamau, Samdhan, Kannauj</span>
+                  <span className="text-ink">Lakhaiyamau, Gursahaiganj, Kannauj</span>
                 </div>
                 <div>
                   <span className="text-ink-light block text-xs">Desk Hours:</span>

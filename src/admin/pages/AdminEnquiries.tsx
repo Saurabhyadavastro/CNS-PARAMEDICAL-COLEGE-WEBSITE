@@ -436,7 +436,7 @@ export const AdminEnquiries: React.FC = () => {
 
               <div className="space-y-1">
                 <span className="text-ink-light block text-xs">Location / City:</span>
-                <span className="font-medium text-ink">{selectedEnquiry.city || 'Samdhan / Kannauj'}</span>
+                <span className="font-medium text-ink">{selectedEnquiry.city || 'Gursahaiganj / Kannauj'}</span>
               </div>
             </div>
 

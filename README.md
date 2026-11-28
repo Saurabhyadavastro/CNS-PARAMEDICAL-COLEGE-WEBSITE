@@ -1,6 +1,6 @@
 # C.N.S. Paramedical and Nursing College - Official Website & Portal
 
-Official web portal and administrative management system for **C.N.S. Paramedical and Nursing College**, located at Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh – 209735 (Established 2022).
+Official web portal and administrative management system for **C.N.S. Paramedical and Nursing College**, located at Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722 (Established 2022).
 
 Built with **React 18, TypeScript, Vite, Tailwind CSS, React Router**, and powered by **Supabase** (Postgres, Auth, Storage) as the complete serverless backend. Designed to run permanently within 100% free-tier limits on **Netlify** or **Cloudflare Pages**.
 
@@ -188,7 +188,7 @@ In compliance with strict factual integrity rules, no unverified stats or claims
 
 | Item | Current Status | File Location |
 | :--- | :--- | :--- |
-| **Official Phone Number** | `[TO_CONFIRM: Official Contact Number]` | `src/content/siteConfig.ts` |
+| **Official Phone Number** | `+91 95323 64000` | `src/content/siteConfig.ts` |
 | **Official Email Address** | `[TO_CONFIRM: info@cnsparamedical.in]` | `src/content/siteConfig.ts` |
 | **Principal's Name & Message** | `[TO_CONFIRM: Principal / Dean Name]` | `src/content/siteConfig.ts` |
 | **Director / Management Name** | `[TO_CONFIRM: Managing Director Name]` | `src/content/siteConfig.ts` |

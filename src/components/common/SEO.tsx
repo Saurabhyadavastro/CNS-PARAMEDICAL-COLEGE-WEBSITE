@@ -37,7 +37,7 @@ export const SEO: React.FC<SEOProps> = ({
     // 2. Standard Meta Tags
     setMetaTag('name', 'description', description);
     setMetaTag('name', 'author', siteConfig.collegeName);
-    setMetaTag('name', 'keywords', 'CNS Paramedical College, Nursing College Kannauj, ANM GNM admission Kannauj, BSc Nursing Uttar Pradesh, Samdhan nursing college');
+    setMetaTag('name', 'keywords', 'CNS Paramedical College, Nursing College Kannauj, ANM GNM admission Kannauj, BSc Nursing Uttar Pradesh, Gursahaiganj nursing college');
 
     const currentUrl = typeof window !== 'undefined'
       ? canonicalPath 
@@ -86,9 +86,9 @@ export const SEO: React.FC<SEOProps> = ({
       address: {
         '@type': 'PostalAddress',
         streetAddress: `${siteConfig.contact.address.line1}, ${siteConfig.contact.address.landmark}`,
-        addressLocality: siteConfig.contact.address.town,
-        addressRegion: siteConfig.contact.address.state,
-        postalCode: siteConfig.contact.address.pincode,
+        addressLocality: 'Kannauj',
+        addressRegion: 'Uttar Pradesh',
+        postalCode: '209722',
         addressCountry: 'IN',
       },
       hasMap: siteConfig.contact.mapDirectionsUrl,

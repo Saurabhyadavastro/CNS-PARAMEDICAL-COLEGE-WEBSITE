@@ -237,7 +237,7 @@ export const About: React.FC = () => {
                     C.N.S. Paramedical & Nursing College
                   </h3>
                   <p className="text-xs text-ink-muted">
-                    Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj (U.P.)
+                    Lakhaiyamau, Gursahaiganj, Kannauj (U.P. – 209722)
                   </p>
                 </div>
               </div>

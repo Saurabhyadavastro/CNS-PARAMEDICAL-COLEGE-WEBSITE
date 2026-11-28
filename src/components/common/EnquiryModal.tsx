@@ -11,7 +11,7 @@ export const EnquiryModal: React.FC = () => {
       isOpen={isOpen}
       onClose={closeEnquiryModal}
       title="Admission Enquiry Form (2026–27)"
-      description="Submit your academic background. Our counselors in Samdhan, Kannauj will review your details and contact you."
+      description="Submit your academic background. Our counselors in Gursahaiganj, Kannauj will review your details and contact you."
       size="lg"
     >
       <div className="py-2">

@@ -1,6 +1,6 @@
 /**
  * Website Copy for C.N.S. Paramedical and Nursing College
- * Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh – 209735
+ * Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722
  * 
  * Rules:
  * - Simple, clear, scannable English.
@@ -61,9 +61,9 @@ export const websiteCopy: WebsiteCopy = {
     tagline: 'Committed to Professional Healthcare Education, Discipline, and Patient Care',
     hindiTagline: 'स्वास्थ्य सेवा में समर्पण, शिक्षा में उत्कृष्टता',
     establishedYear: 2022,
-    locationSummary: 'Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh (Pin 209735)',
+    locationSummary: 'Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh (Pin 209722)',
     aboutSummary:
-      'Established in 2022, C.N.S. Paramedical and Nursing College provides focused education in nursing and healthcare sciences. Located along Gursahaiganj Road in Samdhan, Kannauj, our campus offers a calm learning atmosphere, practical clinical laboratories, and dedicated faculty.',
+      'Established in 2022, C.N.S. Paramedical and Nursing College provides focused education in nursing and healthcare sciences. Located in Lakhaiyamau, Gursahaiganj, Kannauj, our campus offers a calm learning atmosphere, practical clinical laboratories, and dedicated faculty.',
     aboutParagraphs: [
       'C.N.S. Paramedical and Nursing College was founded in 2022 to meet the growing need for trained, ethical healthcare professionals in Kannauj and surrounding districts of Uttar Pradesh.',
       'Our academic curriculum combines classroom theory with hands-on practice in specialized laboratories. Students learn essential bedside care, clinical procedures, and community health principles under faculty guidance.',

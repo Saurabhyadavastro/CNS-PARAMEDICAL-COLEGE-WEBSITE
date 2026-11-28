@@ -33,7 +33,7 @@ export const Home: React.FC = () => {
     <div className="flex flex-col">
       <SEO
         title="Home"
-        description="Official website for C.N.S. Paramedical and Nursing College, Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh. Approved courses: ANM, GNM, and B.Sc. Nursing. Established 2022."
+        description="Official website for C.N.S. Paramedical and Nursing College, Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722. Approved courses: ANM, GNM, and B.Sc. Nursing. Established 2022."
       />
 
       {/* Supabase Realtime/Polled Notice Ticker with Hover Pause and Reduced Motion */}
@@ -123,7 +123,7 @@ export const Home: React.FC = () => {
               </div>
               <div className="hidden sm:flex items-center gap-2 bg-navy-dark/70 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-white shadow-xs">
                 <Building2 className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span className="font-medium">Campus View: Academic Complex & Quadrangle, Samdhan</span>
+                <span className="font-medium">Campus View: Academic Complex & Quadrangle, Lakhaiyamau, Gursahaiganj</span>
               </div>
             </div>
           </div>
@@ -144,7 +144,7 @@ export const Home: React.FC = () => {
             <div>
               <div className="text-2xs font-bold uppercase tracking-wider text-brand">Institutional Emblem</div>
               <div className="text-xs sm:text-sm font-extrabold text-navy-dark leading-tight">C.N.S. Paramedical & Nursing College</div>
-              <div className="text-2xs text-ink-muted">Samdhan, Kannauj · Est. 2022</div>
+              <div className="text-2xs text-ink-muted">Gursahaiganj, Kannauj · Est. 2022</div>
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export const Home: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
           <div className="space-y-4 text-ink text-base leading-relaxed">
             <p>
-              Founded in <strong>2022</strong> at Lakhaiyamau on Gursahaiganj Road, Samdhan, Kannauj, <strong>C.N.S. Paramedical and Nursing College</strong> was established to meet the rising demand for qualified, compassionate healthcare professionals across hospitals, primary health centers, and emergency services.
+              Founded in <strong>2022</strong> at Lakhaiyamau, Gursahaiganj, Kannauj, <strong>C.N.S. Paramedical and Nursing College</strong> was established to meet the rising demand for qualified, compassionate healthcare professionals across hospitals, primary health centers, and emergency services.
             </p>
             <p className="text-ink-muted">
               The college provides a disciplined academic environment with hands-on clinical postings, dedicated faculty supervisors, and well-equipped simulation and anatomy laboratories for <strong>ANM</strong>, <strong>GNM</strong>, and <strong>B.Sc. Nursing</strong> students.
@@ -205,7 +205,7 @@ export const Home: React.FC = () => {
           <div className="rounded-xl overflow-hidden shadow-card border border-border-subtle bg-navy-dark relative aspect-video">
             <img
               src="/images/campus/courtyard-lawn.jpg"
-              alt="C.N.S. Paramedical and Nursing College lush campus courtyard and academic block in Samdhan, Kannauj"
+              alt="C.N.S. Paramedical and Nursing College lush campus courtyard and academic block in Gursahaiganj, Kannauj"
               className="w-full h-full object-cover"
               loading="lazy"
             />
@@ -446,7 +446,7 @@ export const Home: React.FC = () => {
               Start Your Nursing Career with C.N.S. Paramedical College
             </h2>
             <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Inquire online or visit our admissions office in Samdhan, Kannauj (Monday–Saturday, 9:30 AM – 4:30 PM). Our counselors are ready to answer your questions regarding seats, eligibility, and document submission.
+              Inquire online or visit our admissions office in Gursahaiganj, Kannauj (Monday–Saturday, 9:30 AM – 4:30 PM). Our counselors are ready to answer your questions regarding seats, eligibility, and document submission.
             </p>
           </div>
 

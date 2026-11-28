@@ -164,7 +164,7 @@ export const Notices: React.FC = () => {
             <Bell className="w-12 h-12 text-ink-light mx-auto mb-3" aria-hidden="true" />
             <h3 className="text-lg font-bold text-ink mb-1">No Notices Found</h3>
             <p className="text-xs sm:text-sm text-ink-muted mb-6 leading-relaxed">
-              No official announcements match your filter. Check back soon or visit the administrative desk in Samdhan.
+              No official announcements match your filter. Check back soon or visit the administrative desk in Gursahaiganj, Kannauj.
             </p>
             <Button
               variant="secondary"

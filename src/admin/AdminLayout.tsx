@@ -9,7 +9,8 @@ import {
   ExternalLink, 
   Menu, 
   X, 
-  ShieldCheck
+  ShieldCheck,
+  GraduationCap
 } from 'lucide-react';
 import { useAdminAuth } from './AdminAuthContext';
 import { Button } from '../components/ui/Button';
@@ -22,6 +23,7 @@ export const AdminLayout: React.FC = () => {
 
   const navItems = [
     { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
+    { label: 'Admissions', path: '/admin/admissions', icon: GraduationCap },
     { label: 'Enquiries', path: '/admin/enquiries', icon: Inbox },
     { label: 'Staff Directory', path: '/admin/staff', icon: Users },
     { label: 'Notices & Circulars', path: '/admin/notices', icon: Bell },

@@ -98,7 +98,7 @@ export const Gallery: React.FC = () => {
               Campus Photo Gallery
             </h1>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed">
-              Take a visual tour of our purpose-built campus along Gursahaiganj Road, Samdhan, Kannauj. Explore dedicated clinical simulation labs, reference libraries, modern lecture halls, and student events.
+              Take a visual tour of our purpose-built campus in Lakhaiyamau, Gursahaiganj, Kannauj. Explore dedicated clinical simulation labs, reference libraries, modern lecture halls, and student events.
             </p>
           </div>
         </div>

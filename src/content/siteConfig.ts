@@ -32,6 +32,7 @@ export interface SiteConfig {
   hindiTagline: string;
   establishedYear: number;
   accreditationStatus: string;
+  admissionSession: string; // Update each academic year: e.g. '2026-2027'
   logo: string;
   facultyLogo: string;
   contact: {
@@ -97,23 +98,24 @@ export const siteConfig: SiteConfig = {
   hindiTagline: websiteCopy.institute.hindiTagline,
   establishedYear: websiteCopy.institute.establishedYear,
   accreditationStatus: '[TO_CONFIRM: UP State Medical Faculty / Indian Nursing Council Recognition]',
+  admissionSession: '2026-2027', // Update each academic year: e.g. '2026-2027'
   logo: '/images/Logos/College Logo.png',
   facultyLogo: '/images/Logos/State Medical Faculty logo.jpg',
   
   contact: {
     address: {
       line1: 'Lakhaiyamau',
-      landmark: 'Gursahaiganj Road',
-      town: 'Samdhan',
+      landmark: 'Gursahaiganj',
+      town: 'Gursahaiganj',
       district: 'Kannauj',
       state: 'Uttar Pradesh',
-      pincode: '209735',
-      full: 'Lakhaiyamau, Gursahaiganj Road, Samdhan, Kannauj, Uttar Pradesh – 209735',
+      pincode: '209722',
+      full: 'C.N.S. Paramedical and Nursing College, Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722',
     },
-    phone: '+91 9839536563',
-    altPhone: '+91 9839536563',
+    phone: '+91 95323 64000',
+    altPhone: '+91 95323 64000',
     email: 'cnspmcollege@gmail.com',
-    admissionHelpline: '+91 9839536563',
+    admissionHelpline: '+91 95323 64000',
     hours: {
       days: 'Monday – Saturday',
       timing: '9:30 AM – 4:30 PM',
@@ -123,6 +125,7 @@ export const siteConfig: SiteConfig = {
       latitude: 27.1508603,
       longitude: 79.7231072,
     },
+    // TODO: The owner must supply a new Google Maps embed URL for the updated campus address: Lakhaiyamau, Gursahaiganj, Kannauj, Uttar Pradesh – 209722
     mapEmbedUrl: 'https://maps.google.com/maps?q=C.N.S+PARAMEDICAL+AND+NURSING+COLLEGE,+Gursahaiganj+Rd,+Samdhan,+Induia+Ganj,+Uttar+Pradesh+209735&t=&z=15&ie=UTF8&iwloc=&output=embed',
     mapDirectionsUrl: 'https://maps.app.goo.gl/FSygc7RcuC2TbRCw8?g_st=aw',
   },
