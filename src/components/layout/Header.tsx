@@ -11,11 +11,21 @@ import {
   AlertCircle,
   FileText,
   Lock,
-  ExternalLink
+  ExternalLink,
+  MessageCircle,
+  Link2
 } from 'lucide-react';
 import { siteConfig } from '../../content/siteConfig';
 import { Button } from '../ui/Button';
 import { useEnquiryModal } from '../../context/EnquiryModalContext';
+import { JoinWhatsAppModal } from '../common/JoinWhatsAppModal';
+import { 
+  checkIsAdmissionOpen, 
+  subscribeAdmissionSettingsChange,
+  listOpenForms,
+  subscribeFormsChange,
+  OpenFormRpcItem
+} from '../../lib/dataStore';
 
 export const Header: React.FC = () => {
   const { openEnquiryModal } = useEnquiryModal();
@@ -23,16 +33,63 @@ export const Header: React.FC = () => {
   const [coursesDropdownOpen, setCoursesDropdownOpen] = useState(false);
   const [newStudentsDropdownOpen, setNewStudentsDropdownOpen] = useState(false);
   const [mobileNewStudentsOpen, setMobileNewStudentsOpen] = useState(false);
+  const [isAdmissionOpen, setIsAdmissionOpen] = useState<boolean>(false);
+  const [openForms, setOpenForms] = useState<OpenFormRpcItem[]>([]);
 
   const newStudentsContainerRef = useRef<HTMLDivElement>(null);
   const newStudentsTriggerRef = useRef<HTMLButtonElement>(null);
-  const newStudentsMenuItemsRef = useRef<(HTMLAnchorElement | null)[]>([]);
+  const newStudentsMenuItemsRef = useRef<(HTMLAnchorElement | HTMLButtonElement | null)[]>([]);
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
+  const activeWhatsAppTriggerRef = useRef<HTMLElement | null>(null);
 
   const location = useLocation();
-  const isAdmissionApply = location.pathname === '/admission/apply';
+  const isStudentPortalActive =
+    location.pathname === '/admission/apply' || location.pathname.startsWith('/forms/');
 
-  // New Students Dropdown items
-  const newStudentsItems = [
+  // Check admission open status & fetch open forms on load and every 5 minutes
+  useEffect(() => {
+    let isMounted = true;
+
+    const performChecks = async () => {
+      // 1. Check admission open status
+      try {
+        const open = await checkIsAdmissionOpen();
+        if (isMounted) setIsAdmissionOpen(open);
+      } catch {
+        if (isMounted) setIsAdmissionOpen(false);
+      }
+
+      // 2. Fetch active open forms from RPC
+      try {
+        const forms = await listOpenForms();
+        if (isMounted) setOpenForms(forms || []);
+      } catch {
+        if (isMounted) setOpenForms([]);
+      }
+    };
+
+    performChecks();
+    const interval = setInterval(performChecks, 5 * 60 * 1000);
+    const unsubAdmission = subscribeAdmissionSettingsChange(performChecks);
+    const unsubForms = subscribeFormsChange(performChecks);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+      unsubAdmission();
+      unsubForms();
+    };
+  }, []);
+
+  // New Students Dropdown items (Fixed items + Open admission form + Open forms from RPC + WhatsApp group)
+  const newStudentsItems: Array<{
+    label: string;
+    isWhatsAppModal?: boolean;
+    href?: string;
+    path?: string;
+    isExternal?: boolean;
+    screenReaderNote?: string;
+  }> = [
     {
       label: 'Download Marksheet / Diploma / Registration',
       href: 'https://online.upsmfac.org/Online/frm_DownloadCertificate.aspx',
@@ -46,10 +103,23 @@ export const Header: React.FC = () => {
       screenReaderNote: 'opens UPSMFAC portal in a new tab',
     },
     {
-      label: 'Admission Application Form',
-      path: '/admission/apply',
-      isExternal: false,
+      label: 'Join WhatsApp Group',
+      isWhatsAppModal: true,
     },
+    ...(isAdmissionOpen
+      ? [
+          {
+            label: 'Admission Application Form',
+            path: '/admission/apply',
+            isExternal: false,
+          },
+        ]
+      : []),
+    ...openForms.map((f) => ({
+      label: f.title,
+      path: `/forms/${f.slug}`,
+      isExternal: false,
+    })),
   ];
 
   // Close menus when route changes
@@ -57,7 +127,7 @@ export const Header: React.FC = () => {
     setMobileMenuOpen(false);
     setCoursesDropdownOpen(false);
     setNewStudentsDropdownOpen(false);
-    if (location.pathname === '/admission/apply') {
+    if (location.pathname === '/admission/apply' || location.pathname.startsWith('/forms/')) {
       setMobileNewStudentsOpen(true);
     }
   }, [location.pathname]);
@@ -114,7 +184,7 @@ export const Header: React.FC = () => {
   };
 
   // Keyboard handlers for New Students dropdown items
-  const handleNewStudentsItemKeyDown = (index: number, e: React.KeyboardEvent<HTMLAnchorElement>) => {
+  const handleNewStudentsItemKeyDown = (index: number, e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const nextIndex = (index + 1) % newStudentsItems.length;
@@ -149,10 +219,11 @@ export const Header: React.FC = () => {
         { label: 'ANM (Nursing Diploma)', path: '/courses/anm' },
         { label: 'GNM (General Nursing)', path: '/courses/gnm' },
         { label: 'B.Sc. Nursing (Degree)', path: '/courses/bsc-nursing' },
+        { label: 'Syllabus', path: '/syllabus' },
       ],
     },
     { label: 'Faculty', path: '/faculty' },
-    { label: 'Campus Gallery', path: '/gallery' },
+    { label: 'Gallery', path: '/gallery' },
     { label: 'Contact', path: '/contact' },
   ];
 
@@ -203,6 +274,15 @@ export const Header: React.FC = () => {
               aria-label="View recent official announcements"
             >
               Announcements
+            </Link>
+            <span className="text-navy-border">|</span>
+            <Link
+              to="/important-links"
+              className="inline-flex items-center gap-1 hover:text-accent focus-ring text-slate-300 hover:underline transition-colors"
+              aria-label="Important official links and regulatory portals"
+            >
+              <Link2 className="w-3 h-3 text-accent shrink-0" aria-hidden="true" />
+              <span>Imp. Links</span>
             </Link>
             <span className="text-navy-border">|</span>
             <Link
@@ -260,7 +340,7 @@ export const Header: React.FC = () => {
                         aria-expanded={coursesDropdownOpen}
                         aria-haspopup="true"
                         className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
-                          location.pathname.startsWith('/courses')
+                          location.pathname.startsWith('/courses') || location.pathname === '/syllabus'
                             ? 'text-brand bg-brand-faint'
                             : 'text-ink hover:text-brand hover:bg-surface-light'
                         }`}
@@ -308,7 +388,7 @@ export const Header: React.FC = () => {
                         }}
                         onKeyDown={handleNewStudentsTriggerKeyDown}
                         className={`inline-flex items-center gap-1 px-2.5 xl:px-3 py-2 text-sm font-semibold rounded-md transition-colors focus-ring ${
-                          isAdmissionApply
+                          isStudentPortalActive
                             ? 'text-brand bg-brand-faint'
                             : 'text-ink hover:text-brand hover:bg-surface-light'
                         }`}
@@ -331,6 +411,31 @@ export const Header: React.FC = () => {
                           className="absolute left-0 mt-1 w-72 rounded-md shadow-dropdown bg-surface border border-border-subtle py-2 z-50"
                         >
                           {newStudentsItems.map((subItem, idx) => {
+                            if (subItem.isWhatsAppModal) {
+                              return (
+                                <button
+                                  key="join-whatsapp-group-desktop"
+                                  ref={(el) => {
+                                    newStudentsMenuItemsRef.current[idx] = el;
+                                  }}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={(e) => {
+                                    activeWhatsAppTriggerRef.current = e.currentTarget;
+                                    setIsWhatsAppModalOpen(true);
+                                  }}
+                                  onKeyDown={(e) => handleNewStudentsItemKeyDown(idx, e)}
+                                  className="w-full flex items-center justify-between px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors hover:bg-surface-light hover:text-brand text-ink focus-ring group/item text-left"
+                                >
+                                  <span className="flex-1 leading-snug">{subItem.label}</span>
+                                  <MessageCircle
+                                    className="w-4 h-4 text-[#25D366] group-hover/item:text-brand shrink-0 ml-2"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              );
+                            }
+
                             if (subItem.isExternal) {
                               return (
                                 <a
@@ -542,7 +647,7 @@ export const Header: React.FC = () => {
                           aria-expanded={mobileNewStudentsOpen}
                           aria-controls="mobile-new-students-accordion"
                           className={`w-full flex items-center justify-between py-2.5 px-3 rounded-md text-sm sm:text-base font-semibold transition-colors focus-ring ${
-                            isAdmissionApply
+                            isStudentPortalActive
                               ? 'text-brand bg-brand-faint'
                               : 'text-ink hover:bg-surface-light hover:text-brand'
                           }`}
@@ -562,6 +667,23 @@ export const Header: React.FC = () => {
                             className="pl-4 border-l-2 border-brand/20 ml-3 my-1 flex flex-col gap-1 py-1"
                           >
                             {newStudentsItems.map((subItem) => {
+                              if (subItem.isWhatsAppModal) {
+                                return (
+                                  <button
+                                    key="join-whatsapp-group-mobile"
+                                    type="button"
+                                    onClick={(e) => {
+                                      activeWhatsAppTriggerRef.current = e.currentTarget;
+                                      setIsWhatsAppModalOpen(true);
+                                    }}
+                                    className="w-full flex items-center justify-between py-2 px-2.5 text-xs sm:text-sm rounded text-ink-muted hover:text-brand hover:bg-surface-light transition-colors focus-ring text-left font-medium"
+                                  >
+                                    <span className="leading-snug">{subItem.label}</span>
+                                    <MessageCircle className="w-3.5 h-3.5 text-[#25D366] shrink-0 ml-1.5" aria-hidden="true" />
+                                  </button>
+                                );
+                              }
+
                               if (subItem.isExternal) {
                                 return (
                                   <a
@@ -681,8 +803,23 @@ export const Header: React.FC = () => {
                     </div>
                   </a>
 
-                  {/* Announcements Link */}
+                  {/* Important Links */}
                   <div className="pt-2 border-t border-border-subtle">
+                    <Link
+                      to="/important-links"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between text-brand hover:text-brand-dark font-semibold py-1.5 group"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Link2 className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+                        <span>Imp. Links</span>
+                      </span>
+                      <span className="group-hover:translate-x-0.5 transition-transform font-bold">&rarr;</span>
+                    </Link>
+                  </div>
+
+                  {/* Announcements Link */}
+                  <div className="pt-1.5 border-t border-border-subtle/60">
                     <Link
                       to="/notices"
                       onClick={() => setMobileMenuOpen(false)}
@@ -721,6 +858,12 @@ export const Header: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Join WhatsApp Group Modal for Students */}
+      <JoinWhatsAppModal
+        isOpen={isWhatsAppModalOpen}
+        onClose={() => setIsWhatsAppModalOpen(false)}
+        returnFocusRef={activeWhatsAppTriggerRef}
+      />
     </header>
   );
 };

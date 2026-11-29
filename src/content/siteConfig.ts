@@ -25,6 +25,12 @@ export interface CourseDetail {
   image?: string;
 }
 
+export interface HelpdeskPhoneConfig {
+  number: string;
+  display: string;
+  link: string;
+}
+
 export interface SiteConfig {
   collegeName: string;
   collegeShortName: string;
@@ -35,6 +41,7 @@ export interface SiteConfig {
   admissionSession: string; // Update each academic year: e.g. '2026-2027'
   logo: string;
   facultyLogo: string;
+  helpdeskPhone: HelpdeskPhoneConfig;
   contact: {
     address: {
       line1: string;
@@ -101,6 +108,14 @@ export const siteConfig: SiteConfig = {
   admissionSession: '2026-2027', // Update each academic year: e.g. '2026-2027'
   logo: '/images/Logos/College Logo.png',
   facultyLogo: '/images/Logos/State Medical Faculty logo.jpg',
+  
+  // Helpdesk contact number for student enquiries and WhatsApp group password assistance.
+  // Note: The owner can change this enquiry number here whenever needed.
+  helpdeskPhone: {
+    number: '9532364000',
+    display: '+91 95323 64000',
+    link: 'tel:+919532364000',
+  },
   
   contact: {
     address: {

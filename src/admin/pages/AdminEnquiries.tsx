@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Inbox, 
   Search, 
@@ -7,7 +7,9 @@ import {
   RefreshCw, 
   Eye, 
   CheckCircle2, 
-  PhoneCall 
+  PhoneCall,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Button } from '../../components/ui/Button';
@@ -47,6 +49,18 @@ export const AdminEnquiries: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [courseFilter, setCourseFilter] = useState<string>('all');
 
+  // Multi-selection & Delete state
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
+
+  // Focus restoration & element refs
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+  const headerCheckboxRef = useRef<HTMLInputElement | null>(null);
+  const deleteSelectedBtnRef = useRef<HTMLButtonElement | null>(null);
+  const detailDeleteBtnRef = useRef<HTMLButtonElement | null>(null);
+
   // Detail Drawer / Modal
   const [selectedEnquiry, setSelectedEnquiry] = useState<EnquiryItem | null>(null);
   const [detailStatus, setDetailStatus] = useState<'new' | 'in_progress' | 'resolved'>('new');
@@ -78,6 +92,110 @@ export const AdminEnquiries: React.FC = () => {
   useEffect(() => {
     fetchEnquiries();
   }, []);
+
+  // Filter & Search Logic
+  const filteredEnquiries = enquiries.filter((item) => {
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      item.name.toLowerCase().includes(q) ||
+      item.phone.includes(q) ||
+      (item.city && item.city.toLowerCase().includes(q)) ||
+      (item.email && item.email.toLowerCase().includes(q));
+
+    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchesCourse = courseFilter === 'all' || item.course === courseFilter;
+
+    return matchesSearch && matchesStatus && matchesCourse;
+  });
+
+  useEffect(() => {
+    if (headerCheckboxRef.current) {
+      const allSelected = filteredEnquiries.length > 0 && filteredEnquiries.every((e) => selectedIds.includes(e.id));
+      const someSelected = filteredEnquiries.some((e) => selectedIds.includes(e.id));
+      headerCheckboxRef.current.indeterminate = someSelected && !allSelected;
+    }
+  }, [selectedIds, filteredEnquiries]);
+
+  const handleToggleSelectAll = () => {
+    const allFilteredSelected = filteredEnquiries.length > 0 && filteredEnquiries.every((e) => selectedIds.includes(e.id));
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredEnquiries.some((e) => e.id === id)));
+    } else {
+      const set = new Set([...selectedIds, ...filteredEnquiries.map((e) => e.id)]);
+      setSelectedIds(Array.from(set));
+    }
+  };
+
+  const handleToggleSelectRow = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const openDeleteDialog = (ids: string[], trigger?: HTMLElement | null) => {
+    if (ids.length === 0) return;
+    deleteTriggerRef.current = trigger || (document.activeElement as HTMLElement) || null;
+    setIdsToDelete(ids);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const closeDeleteDialog = () => {
+    setIsDeleteDialogOpen(false);
+    setIdsToDelete([]);
+    setTimeout(() => {
+      if (deleteTriggerRef.current && document.body.contains(deleteTriggerRef.current)) {
+        deleteTriggerRef.current.focus();
+      } else {
+        const fallback = deleteSelectedBtnRef.current || document.getElementById('enquiry-search') || document.querySelector('button');
+        (fallback as HTMLElement)?.focus();
+      }
+    }, 50);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (idsToDelete.length === 0) return;
+    setIsDeleting(true);
+
+    try {
+      const { data, error } = await supabase
+        .from('enquiries')
+        .delete()
+        .in('id', idsToDelete)
+        .select('id');
+
+      if (error) throw error;
+
+      if (!data || data.length !== idsToDelete.length) {
+        throw new Error(
+          `Deletion mismatch: Expected to delete ${idsToDelete.length} record(s), but ${data ? data.length : 0} were deleted.`
+        );
+      }
+
+      addToast({
+        type: 'success',
+        title: idsToDelete.length === 1 ? 'Enquiry Deleted' : 'Enquiries Deleted',
+        message: `${idsToDelete.length} ${idsToDelete.length === 1 ? 'enquiry was' : 'enquiries were'} permanently deleted.`,
+      });
+
+      setSelectedIds((prev) => prev.filter((id) => !idsToDelete.includes(id)));
+
+      if (selectedEnquiry && idsToDelete.includes(selectedEnquiry.id)) {
+        setSelectedEnquiry(null);
+      }
+
+      closeDeleteDialog();
+      await fetchEnquiries();
+    } catch (err: any) {
+      console.error('Delete enquiry error:', err);
+      addToast({
+        type: 'error',
+        title: 'Deletion Failed',
+        message: err?.message || 'Could not delete enquiry records.',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const openDetailDrawer = (enquiry: EnquiryItem) => {
     setSelectedEnquiry(enquiry);
@@ -124,21 +242,6 @@ export const AdminEnquiries: React.FC = () => {
       setIsUpdating(false);
     }
   };
-
-  // Filter & Search Logic
-  const filteredEnquiries = enquiries.filter((item) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      item.name.toLowerCase().includes(q) ||
-      item.phone.includes(q) ||
-      (item.city && item.city.toLowerCase().includes(q)) ||
-      (item.email && item.email.toLowerCase().includes(q));
-
-    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
-    const matchesCourse = courseFilter === 'all' || item.course === courseFilter;
-
-    return matchesSearch && matchesStatus && matchesCourse;
-  });
 
   // Export to CSV Generator
   const handleExportCSV = () => {
@@ -221,6 +324,17 @@ export const AdminEnquiries: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
+            ref={deleteSelectedBtnRef}
+            variant="danger"
+            size="sm"
+            onClick={(e) => openDeleteDialog(selectedIds, e.currentTarget)}
+            disabled={selectedIds.length === 0 || isDeleting}
+            leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+          >
+            Delete selected ({selectedIds.length})
+          </Button>
+
           <Button
             variant="secondary"
             size="sm"
@@ -312,6 +426,17 @@ export const AdminEnquiries: React.FC = () => {
             <table className="min-w-full divide-y divide-border-subtle text-left text-xs sm:text-sm" aria-label="Enquiries table">
               <thead className="bg-surface-light text-ink font-semibold uppercase text-xs">
                 <tr>
+                  <th scope="col" className="px-4 py-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      ref={headerCheckboxRef}
+                      aria-label="select all on this page"
+                      title="select all on this page"
+                      checked={filteredEnquiries.length > 0 && filteredEnquiries.every((e) => selectedIds.includes(e.id))}
+                      onChange={handleToggleSelectAll}
+                      className="rounded border-border-subtle text-brand focus:ring-brand h-4 w-4 cursor-pointer"
+                    />
+                  </th>
                   <th scope="col" className="px-4 py-3">Status</th>
                   <th scope="col" className="px-4 py-3">Candidate</th>
                   <th scope="col" className="px-4 py-3">Phone</th>
@@ -323,8 +448,19 @@ export const AdminEnquiries: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle text-ink">
-                {filteredEnquiries.map((enq) => (
-                  <tr key={enq.id} className="hover:bg-surface-light transition-colors">
+                {filteredEnquiries.map((enq) => {
+                  const isSelected = selectedIds.includes(enq.id);
+                  return (
+                    <tr key={enq.id} className={`hover:bg-surface-light transition-colors ${isSelected ? 'bg-brand-faint/40' : ''}`}>
+                      <td className="px-4 py-3 whitespace-nowrap w-10 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select enquiry from ${enq.name}`}
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectRow(enq.id)}
+                          className="rounded border-border-subtle text-brand focus:ring-brand h-4 w-4 cursor-pointer"
+                        />
+                      </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <Badge
                         variant={enq.status === 'resolved' ? 'success' : enq.status === 'in_progress' ? 'warning' : 'accent'}
@@ -372,7 +508,8 @@ export const AdminEnquiries: React.FC = () => {
                       </Button>
                     </td>
                   </tr>
-                ))}
+                );
+              })}
               </tbody>
             </table>
           </div>
@@ -482,27 +619,95 @@ export const AdminEnquiries: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-between gap-3 pt-2">
               <Button
-                variant="ghost"
+                ref={detailDeleteBtnRef}
+                variant="danger"
                 size="md"
-                onClick={() => setSelectedEnquiry(null)}
-                disabled={isUpdating}
+                onClick={(e) => openDeleteDialog([selectedEnquiry.id], e.currentTarget)}
+                disabled={isUpdating || isDeleting}
+                leftIcon={<Trash2 className="w-4 h-4" />}
               >
-                Close
+                Delete
               </Button>
-              <Button
-                variant="primary"
-                size="md"
-                onClick={handleUpdateEnquiry}
-                isLoading={isUpdating}
-                disabled={isUpdating}
-              >
-                Save Status & Notes
-              </Button>
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="md"
+                  onClick={() => setSelectedEnquiry(null)}
+                  disabled={isUpdating}
+                >
+                  Close
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleUpdateEnquiry}
+                  isLoading={isUpdating}
+                  disabled={isUpdating}
+                >
+                  Save Status & Notes
+                </Button>
+              </div>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={isDeleteDialogOpen}
+        onClose={closeDeleteDialog}
+        title="Delete Confirmation"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="p-3.5 rounded-lg bg-status-error/10 border border-status-error/30 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-status-error shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-bold text-status-error">Permanent Deletion Warning</p>
+              <p className="text-ink">
+                Are you sure? <span className="font-bold">{idsToDelete.length} {idsToDelete.length === 1 ? 'enquiry' : 'enquiries'}</span> will be permanently deleted.
+              </p>
+              <p className="text-status-error font-medium">
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs text-ink-muted leading-relaxed">
+            You may want to{' '}
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="text-brand font-semibold underline hover:text-brand-dark focus:outline-none focus-ring rounded"
+            >
+              Export CSV first
+            </button>{' '}
+            to keep a local record before deleting.
+          </p>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border-subtle">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={closeDeleteDialog}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleConfirmDelete}
+              isLoading={isDeleting}
+              disabled={isDeleting}
+              leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+            >
+              Permanently Delete
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

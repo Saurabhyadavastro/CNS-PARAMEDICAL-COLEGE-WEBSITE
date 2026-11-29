@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FileText,
@@ -11,10 +11,19 @@ import {
   FileCheck,
   Copy,
   Printer,
-  Sparkles
+  Sparkles,
+  Lock,
+  Clock,
+  Home
 } from 'lucide-react';
 import { siteConfig } from '../content/siteConfig';
 import { supabase } from '../lib/supabase';
+import { useAdminAuth } from '../admin/AdminAuthContext';
+import { 
+  formatIstDate, 
+  fetchAdmissionSettings, 
+  subscribeAdmissionSettingsChange 
+} from '../lib/dataStore';
 import { Section } from '../components/ui/Section';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -296,6 +305,36 @@ const compressImage = async (
 
 export const AdmissionApply: React.FC = () => {
   const { addToast } = useToast();
+  const { isAdmin } = useAdminAuth();
+
+  // Admission Window Status
+  const [isAdmissionOpen, setIsAdmissionOpen] = useState<boolean | null>(null);
+  const [opensAt, setOpensAt] = useState<string | null>(null);
+  const [isCheckingAdmission, setIsCheckingAdmission] = useState<boolean>(true);
+
+  const checkAdmissionWindow = async () => {
+    setIsCheckingAdmission(true);
+    try {
+      const [openRes, settings] = await Promise.all([
+        supabase.rpc('is_admission_open'),
+        fetchAdmissionSettings(),
+      ]);
+
+      setIsAdmissionOpen(Boolean(openRes.data));
+      setOpensAt(settings?.opens_at || null);
+    } catch (err) {
+      console.error('Error checking admission window status:', err);
+      setIsAdmissionOpen(false);
+    } finally {
+      setIsCheckingAdmission(false);
+    }
+  };
+
+  useEffect(() => {
+    checkAdmissionWindow();
+    const unsub = subscribeAdmissionSettingsChange(checkAdmissionWindow);
+    return unsub;
+  }, []);
 
   const [formData, setFormData] = useState<FormState>(initialFormState);
   const [honeypot, setHoneypot] = useState('');
@@ -837,14 +876,43 @@ export const AdmissionApply: React.FC = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       console.error('Admission submission error:', err);
-      const msg = err.message || 'An unexpected error occurred while processing your application.';
-      setSubmitError(msg);
-      addToast({
-        type: 'error',
-        title: 'Submission Failed',
-        message: msg,
-        duration: 8000,
-      });
+
+      let hasClosed = false;
+      try {
+        const { data: openCheck } = await supabase.rpc('is_admission_open');
+        if (openCheck === false) {
+          hasClosed = true;
+          setIsAdmissionOpen(false);
+        }
+      } catch (checkErr) {
+        // ignore check error
+      }
+
+      const rawMsg = err?.message || '';
+      if (
+        hasClosed ||
+        rawMsg.toLowerCase().includes('is_admission_open') ||
+        (rawMsg.toLowerCase().includes('admission') && rawMsg.toLowerCase().includes('closed'))
+      ) {
+        const closedMsg = 'Applications have just closed';
+        setSubmitError(closedMsg);
+        addToast({
+          type: 'error',
+          title: 'Applications Closed',
+          message: closedMsg,
+          duration: 9000,
+        });
+      } else {
+        const msg = rawMsg || 'An unexpected error occurred while processing your application.';
+        setSubmitError(msg);
+        addToast({
+          type: 'error',
+          title: 'Submission Failed',
+          message: msg,
+          duration: 8000,
+        });
+      }
+      // Note: Data is retained on screen (formData and uploaded file states are not wiped on failure)
     } finally {
       setIsSubmitting(false);
       setUploadProgressText('');
@@ -890,8 +958,17 @@ export const AdmissionApply: React.FC = () => {
 
       <Section id="application-container" bgVariant="surface" className="py-8 sm:py-12">
         <div className="max-w-4xl mx-auto">
-          {/* SUCCESS CONFIRMATION SCREEN */}
-          {submissionReference ? (
+          {/* CHECKING STATUS SKELETON */}
+          {isCheckingAdmission && isAdmissionOpen === null ? (
+            <div className="space-y-6">
+              <Card variant="default" padding="lg" className="animate-pulse">
+                <div className="h-6 bg-border-subtle rounded w-1/4 mb-4" />
+                <div className="h-4 bg-border-subtle rounded w-1/2 mb-6" />
+                <div className="h-48 bg-surface-light rounded-lg border border-border-subtle" />
+              </Card>
+            </div>
+          ) : submissionReference ? (
+            /* SUCCESS CONFIRMATION SCREEN */
             <Card
               variant="surface-light"
               padding="lg"
@@ -995,6 +1072,54 @@ export const AdmissionApply: React.FC = () => {
                 </Button>
               </div>
             </Card>
+          ) : !isAdmissionOpen && !isAdmin ? (
+            /* APPLICATIONS ARE CURRENTLY CLOSED SCREEN */
+            <Card
+              variant="surface-light"
+              padding="lg"
+              className="border-t-4 border-t-amber-500 shadow-xl text-center max-w-2xl mx-auto py-12"
+            >
+              <div className="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4">
+                <Lock className="w-8 h-8" aria-hidden="true" />
+              </div>
+
+              <Badge variant="warning" size="md" className="mb-3 font-bold">
+                Admissions Closed
+              </Badge>
+
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy mb-3">
+                Applications are currently closed
+              </h2>
+
+              {opensAt && new Date(opensAt).getTime() > Date.now() ? (
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-4 mb-6 max-w-md mx-auto text-xs sm:text-sm text-ink">
+                  <p className="font-semibold text-amber-800 flex items-center justify-center gap-1.5 mb-1">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    <span>Scheduled Opening</span>
+                  </p>
+                  <p>
+                    Applications are scheduled to open on <strong className="font-bold">{formatIstDate(opensAt)}</strong>.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm sm:text-base text-ink-muted max-w-md mx-auto mb-6 leading-relaxed">
+                  The online application window for C.N.S. Paramedical & Nursing College is currently closed. For inquiries about upcoming admissions or seat availability, please contact our admissions desk.
+                </p>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Link to="/" className="w-full sm:w-auto">
+                  <Button variant="accent" size="lg" className="w-full sm:w-auto" leftIcon={<Home className="w-4 h-4" />}>
+                    Back to Home
+                  </Button>
+                </Link>
+                <Link to="/contact" className="w-full sm:w-auto">
+                  <Button variant="secondary" size="lg" className="w-full sm:w-auto">
+                    Contact Admissions Desk
+                  </Button>
+                </Link>
+              </div>
+            </Card>
           ) : (
             /* APPLICATION FORM */
             <form
@@ -1004,6 +1129,24 @@ export const AdmissionApply: React.FC = () => {
               className="space-y-8"
               aria-label="Online Admission Application Form"
             >
+              {/* Admin Preview Banner when applications are closed for students */}
+              {!isAdmissionOpen && isAdmin && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-900 flex items-start gap-3 shadow-sm"
+                >
+                  <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="font-bold text-sm sm:text-base">
+                      Admin preview: applications are closed for students
+                    </h3>
+                    <p className="text-xs sm:text-sm text-amber-800 mt-0.5">
+                      You are viewing the application form with administrator privileges. Public visitors currently see the closed notice. The submit button is disabled in preview mode.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Hidden Anti-Spam Honeypot Field */}
               <div className="hidden" aria-hidden="true">
                 <label htmlFor="website_url">Leave this field blank</label>
@@ -1028,17 +1171,19 @@ export const AdmissionApply: React.FC = () => {
                   <div className="flex-1 text-sm">
                     <p className="font-bold text-status-error">Application Submission Error</p>
                     <p className="text-xs sm:text-sm mt-0.5">{submitError}</p>
-                    <div className="mt-3">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={handleSubmit}
-                        disabled={isSubmitting}
-                      >
-                        Retry Submission
-                      </Button>
-                    </div>
+                    {submitError !== 'Applications have just closed' && (
+                      <div className="mt-3">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleSubmit}
+                          disabled={isSubmitting}
+                        >
+                          Retry Submission
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -1984,14 +2129,23 @@ export const AdmissionApply: React.FC = () => {
                       type="submit"
                       variant="accent"
                       size="lg"
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || (!isAdmissionOpen && isAdmin)}
                       className="w-full sm:w-auto min-w-[240px] shadow-lg text-base"
                       rightIcon={
                         isSubmitting ? undefined : <ArrowRight className="w-5 h-5" aria-hidden="true" />
                       }
                     >
-                      {isSubmitting ? uploadProgressText || 'Uploading documents...' : 'Submit Admission Application'}
+                      {isSubmitting
+                        ? uploadProgressText || 'Uploading documents...'
+                        : !isAdmissionOpen && isAdmin
+                        ? 'Submission Disabled (Admin Preview)'
+                        : 'Submit Admission Application'}
                     </Button>
+                    {!isAdmissionOpen && isAdmin && (
+                      <p className="text-xs text-amber-700 font-medium mt-2">
+                        Submission is disabled in admin preview mode because applications are closed for students.
+                      </p>
+                    )}
                   </div>
 
                   {/* Privacy Notice under submit button */}

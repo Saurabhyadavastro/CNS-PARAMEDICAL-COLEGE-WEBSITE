@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Pause, Play, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { Bell, Pause, Play, ChevronLeft, ChevronRight, Calendar, FileText } from 'lucide-react';
 import { fetchNotices as getNoticesData, subscribeNoticesChange } from '../../lib/dataStore';
+import { supabase } from '../../lib/supabase';
 import { Badge } from '../ui/Badge';
 
 export interface Notice {
@@ -10,6 +11,9 @@ export interface Notice {
   category: string;
   published_at?: string;
   link_url?: string | null;
+  image_path?: string | null;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
 }
 
 export const NoticeTicker: React.FC = () => {
@@ -116,6 +120,14 @@ export const NoticeTicker: React.FC = () => {
         {/* Center Active Notice Content with smooth transition */}
         <div className="flex-1 overflow-hidden">
           <div className="flex items-center gap-2 truncate text-xs sm:text-sm">
+            {activeNotice.image_path && (
+              <img
+                src={supabase.storage.from('notice-files').getPublicUrl(activeNotice.image_path).data.publicUrl}
+                alt={activeNotice.title}
+                className="w-5 h-5 rounded object-cover shrink-0 border border-navy-border shadow-xs"
+              />
+            )}
+
             <Badge variant="navy" size="sm" className="hidden md:inline-flex shrink-0">
               {activeNotice.category || 'General'}
             </Badge>
@@ -126,6 +138,21 @@ export const NoticeTicker: React.FC = () => {
             >
               {activeNotice.title}
             </Link>
+
+            {activeNotice.attachment_path && (
+              <a
+                href={supabase.storage.from('notice-files').getPublicUrl(activeNotice.attachment_path).data.publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-white font-semibold underline shrink-0 ml-1.5 transition-colors focus-ring-navy rounded px-1"
+                title={`Download ${activeNotice.attachment_name || 'PDF Document'}`}
+              >
+                <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Download PDF</span>
+                <span className="sm:hidden">PDF</span>
+                <span className="sr-only">opens in a new tab</span>
+              </a>
+            )}
 
             {activeNotice.published_at && (
               <span className="hidden lg:inline-flex items-center gap-1 text-[11px] text-slate-400 shrink-0 ml-2">

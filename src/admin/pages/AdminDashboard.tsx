@@ -7,7 +7,8 @@ import {
   ArrowRight, 
   PlusCircle, 
   RefreshCw,
-  GraduationCap
+  GraduationCap,
+  BookOpen
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { 
@@ -328,6 +329,11 @@ export const AdminDashboard: React.FC = () => {
         <Link to="/admin/notices">
           <Button variant="secondary" size="md" leftIcon={<PlusCircle className="w-4 h-4" />}>
             Publish New Notice
+          </Button>
+        </Link>
+        <Link to="/admin/syllabus">
+          <Button variant="secondary" size="md" leftIcon={<BookOpen className="w-4 h-4" />}>
+            Manage Syllabus
           </Button>
         </Link>
       </div>

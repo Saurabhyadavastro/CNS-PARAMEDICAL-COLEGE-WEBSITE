@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { 
   MapPin, 
   Phone, 
@@ -12,6 +12,7 @@ import {
 import { siteConfig } from '../../content/siteConfig';
 
 export const Footer: React.FC = () => {
+  const location = useLocation();
   return (
     <footer className="bg-navy-dark text-slate-300 text-sm border-t-4 border-brand">
       {/* Upper Footer Grid */}
@@ -70,10 +71,19 @@ export const Footer: React.FC = () => {
               <li>
                 <Link
                   to="/courses"
-                  className="flex items-center gap-2 text-accent hover:underline focus-ring-navy rounded py-0.5 font-semibold text-xs mt-2"
+                  className="flex items-center gap-2 text-slate-300 hover:text-accent focus-ring-navy rounded py-0.5 font-semibold text-xs mt-1"
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                  <span>View All Course Details & Syllabus</span>
+                  <span>View All Course Details</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/syllabus"
+                  className="flex items-center gap-2 text-accent hover:underline focus-ring-navy rounded py-0.5 font-semibold text-xs"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  <span>Download Course Syllabus (PDF)</span>
                 </Link>
               </li>
             </ul>
@@ -87,22 +97,31 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2">
               {[
                 { label: 'About Our Institution', path: '/about' },
+                { label: 'Important Links', path: '/important-links' },
                 { label: 'Faculty & Mentors', path: '/faculty' },
                 { label: 'Campus Infrastructure & Labs', path: '/gallery' },
                 { label: 'Notice Board & Notifications', path: '/notices' },
                 { label: 'Admission Inquiry Form', path: '/contact' },
                 { label: 'Staff & Administration Login', path: '/admin' },
-              ].map((item) => (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    className="flex items-center gap-2 text-slate-300 hover:text-white focus-ring-navy rounded py-0.5 transition-colors"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              ))}
+              ].map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      className={`flex items-center gap-2 rounded py-0.5 transition-colors focus-ring-navy ${
+                        isActive
+                          ? 'text-accent font-semibold'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-accent' : 'text-slate-500'}`} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 

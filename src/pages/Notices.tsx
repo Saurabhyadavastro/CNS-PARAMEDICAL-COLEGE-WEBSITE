@@ -5,8 +5,10 @@ import {
   ExternalLink, 
   AlertCircle,
   RefreshCw,
-  Bell
+  Bell,
+  FileText
 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import { fetchNotices as getNoticesData, subscribeNoticesChange, NoticeItem } from '../lib/dataStore';
 import { Section } from '../components/ui/Section';
 import { Card } from '../components/ui/Card';
@@ -217,39 +219,81 @@ export const Notices: React.FC = () => {
                     </span>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-bold text-ink mb-2">
-                    {notice.title}
-                  </h3>
+                  <div className="flex flex-col sm:flex-row items-start gap-4 mb-2">
+                    {notice.image_path && (
+                      <div className="shrink-0">
+                        <a
+                          href={supabase.storage.from('notice-files').getPublicUrl(notice.image_path).data.publicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block focus-ring rounded-lg overflow-hidden group/img border border-border-subtle"
+                          title={`View full image for ${notice.title}`}
+                        >
+                          <img
+                            src={supabase.storage.from('notice-files').getPublicUrl(notice.image_path).data.publicUrl}
+                            alt={notice.title}
+                            className="w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-lg group-hover/img:scale-105 transition-transform"
+                          />
+                          <span className="sr-only">opens in a new tab</span>
+                        </a>
+                      </div>
+                    )}
 
-                  <p className="text-xs sm:text-sm text-ink-muted leading-relaxed mb-4">
-                    {notice.description}
-                  </p>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-base sm:text-lg font-bold text-ink mb-2">
+                        {notice.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-ink-muted leading-relaxed mb-4">
+                        {notice.description}
+                      </p>
+                    </div>
+                  </div>
 
                   <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-ink-light">
                       Office of the Registrar · C.N.S. Paramedical & Nursing College
                     </span>
 
-                    {notice.link_url ? (
-                      <a
-                        href={notice.link_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-bold text-brand hover:text-brand-dark focus-ring rounded py-1 px-2"
-                      >
-                        <span>Open Document Link</span>
-                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => alert(`Notice circular "${notice.title}" is officially on file at the administrative desk.`)}
-                        className="inline-flex items-center gap-1 font-bold text-brand hover:text-brand-dark focus-ring rounded py-1 px-2"
-                      >
-                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Download Physical Copy Info</span>
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {notice.attachment_path && (
+                        <a
+                          href={supabase.storage.from('notice-files').getPublicUrl(notice.attachment_path).data.publicUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 font-bold text-accent hover:text-accent-dark focus-ring rounded py-1 px-2.5 bg-accent-soft border border-accent/30 transition-colors"
+                          title={`Download ${notice.attachment_name || 'PDF Document'}`}
+                        >
+                          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Download PDF ({notice.attachment_name || 'Document'})</span>
+                          <ExternalLink className="w-3 h-3 ml-0.5 opacity-70" aria-hidden="true" />
+                          <span className="sr-only">opens in a new tab</span>
+                        </a>
+                      )}
+
+                      {notice.link_url && (
+                        <a
+                          href={notice.link_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold text-brand hover:text-brand-dark focus-ring rounded py-1 px-2"
+                        >
+                          <span>Open Document Link</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+
+                      {!notice.attachment_path && !notice.link_url && (
+                        <button
+                          type="button"
+                          onClick={() => alert(`Notice circular "${notice.title}" is officially on file at the administrative desk.`)}
+                          className="inline-flex items-center gap-1 font-bold text-brand hover:text-brand-dark focus-ring rounded py-1 px-2"
+                        >
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Download Physical Copy Info</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </Card>
               );

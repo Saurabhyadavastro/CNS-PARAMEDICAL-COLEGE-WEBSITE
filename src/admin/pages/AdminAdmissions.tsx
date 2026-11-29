@@ -13,9 +13,24 @@ import {
   ChevronRight, 
   AlertCircle,
   CheckCircle2,
-  ShieldAlert
+  ShieldAlert,
+  Clock,
+  Play,
+  Pause,
+  Calendar,
+  Save,
+  XCircle
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { 
+  fetchAdmissionSettings, 
+  updateAdmissionSettings, 
+  isoToIstInput, 
+  istInputToIso, 
+  formatIstDate, 
+  subscribeAdmissionSettingsChange,
+  AdmissionSettings 
+} from '../../lib/dataStore';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card } from '../../components/ui/Card';
@@ -104,6 +119,148 @@ export const AdminAdmissions: React.FC = () => {
   // Delete Confirmation Modal
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Admission Settings & Window State
+  const [settingsRaw, setSettingsRaw] = useState<AdmissionSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [isAdmissionOpen, setIsAdmissionOpen] = useState<boolean | null>(null);
+  const [admissionStatus, setAdmissionStatus] = useState<'open' | 'paused'>('open');
+  const [opensAtInput, setOpensAtInput] = useState('');
+  const [closesAtInput, setClosesAtInput] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const loadAdmissionSettings = async () => {
+    setSettingsLoading(true);
+    try {
+      const [openRes, settings] = await Promise.all([
+        supabase.rpc('is_admission_open'),
+        fetchAdmissionSettings(),
+      ]);
+
+      setIsAdmissionOpen(Boolean(openRes.data));
+      if (settings) {
+        setSettingsRaw(settings);
+        setAdmissionStatus(settings.status || 'open');
+        setOpensAtInput(isoToIstInput(settings.opens_at));
+        setClosesAtInput(isoToIstInput(settings.closes_at));
+      }
+    } catch (err: any) {
+      console.error('Error loading admission settings:', err);
+      addToast({
+        type: 'error',
+        title: 'Settings Error',
+        message: err.message || 'Could not load admission settings.',
+      });
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
+  const handleSaveSettings = async () => {
+    setValidationError(null);
+
+    const opensIso = istInputToIso(opensAtInput);
+    const closesIso = istInputToIso(closesAtInput);
+
+    if (opensIso && closesIso) {
+      const opensTime = new Date(opensIso).getTime();
+      const closesTime = new Date(closesIso).getTime();
+      if (closesTime <= opensTime) {
+        setValidationError('Closing time must be after opening time.');
+        addToast({
+          type: 'error',
+          title: 'Validation Error',
+          message: 'Closing time must be after opening time.',
+        });
+        return;
+      }
+    }
+
+    setSettingsSaving(true);
+    try {
+      const updated = await updateAdmissionSettings({
+        status: admissionStatus,
+        opens_at: opensIso,
+        closes_at: closesIso,
+      });
+
+      setSettingsRaw(updated);
+      const { data: openData } = await supabase.rpc('is_admission_open');
+      setIsAdmissionOpen(Boolean(openData));
+
+      addToast({
+        type: 'success',
+        title: 'Admission Window Saved',
+        message: 'Admission settings and schedule updated successfully.',
+      });
+    } catch (err: any) {
+      console.error('Error saving admission settings:', err);
+      addToast({
+        type: 'error',
+        title: 'Update Failed',
+        message: err.message || 'Could not update admission settings in database.',
+      });
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  const renderWindowStateBadge = () => {
+    if (settingsLoading) {
+      return <Badge variant="neutral" size="sm">Checking status...</Badge>;
+    }
+
+    if (settingsRaw?.status === 'paused') {
+      return (
+        <Badge variant="warning" size="sm" className="font-bold">
+          Paused by admin
+        </Badge>
+      );
+    }
+
+    if (isAdmissionOpen) {
+      return (
+        <Badge variant="success" size="sm" className="font-bold">
+          Accepting applications
+        </Badge>
+      );
+    }
+
+    const now = Date.now();
+    const opensTime = settingsRaw?.opens_at ? new Date(settingsRaw.opens_at).getTime() : null;
+    const closesTime = settingsRaw?.closes_at ? new Date(settingsRaw.closes_at).getTime() : null;
+
+    if (opensTime && opensTime > now) {
+      return (
+        <Badge variant="accent" size="sm" className="font-bold">
+          Scheduled to open on {formatIstDate(settingsRaw?.opens_at)}
+        </Badge>
+      );
+    }
+
+    if (closesTime && closesTime <= now) {
+      return (
+        <Badge variant="neutral" size="sm" className="font-bold">
+          Closed (time ended on {formatIstDate(settingsRaw?.closes_at)})
+        </Badge>
+      );
+    }
+
+    return (
+      <Badge variant="neutral" size="sm" className="font-bold">
+        Closed
+      </Badge>
+    );
+  };
+
+  useEffect(() => {
+    loadAdmissionSettings();
+    const unsub = subscribeAdmissionSettingsChange(() => {
+      loadAdmissionSettings();
+    });
+    return unsub;
+  }, []);
 
   // Fetch distinct session years for filter
   const fetchSessionYears = async () => {
@@ -575,6 +732,145 @@ export const AdminAdmissions: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Application Window & Schedule Card */}
+      <Card padding="lg" variant="default" className="shadow-xs border-l-4 border-l-brand">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Clock className="w-5 h-5 text-brand" />
+              <h2 className="text-lg font-bold text-navy">Application Window</h2>
+              {renderWindowStateBadge()}
+            </div>
+            <p className="text-xs text-ink-muted mt-1">
+              Control student admission access. Scheduled times take effect automatically; no action needed when the time arrives.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant={admissionStatus === 'open' ? 'secondary' : 'primary'}
+              size="sm"
+              onClick={() => setAdmissionStatus((prev) => (prev === 'open' ? 'paused' : 'open'))}
+              leftIcon={
+                admissionStatus === 'open' ? (
+                  <Pause className="w-4 h-4 text-amber-500" />
+                ) : (
+                  <Play className="w-4 h-4 text-emerald-500" />
+                )
+              }
+            >
+              {admissionStatus === 'open' ? 'Pause Admissions' : 'Resume Admissions'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Date Time Controls */}
+        <div className="pt-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Opens At */}
+            <div className="bg-surface-light p-3.5 rounded-lg border border-border-subtle">
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="window-opens-at" className="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-brand" />
+                  <span>Opens at (India Standard Time)</span>
+                </label>
+                {opensAtInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpensAtInput('');
+                      setValidationError(null);
+                    }}
+                    className="text-2xs font-semibold text-status-error hover:underline flex items-center gap-1"
+                  >
+                    <XCircle className="w-3 h-3" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+              <input
+                type="datetime-local"
+                id="window-opens-at"
+                value={opensAtInput}
+                onChange={(e) => {
+                  setOpensAtInput(e.target.value);
+                  setValidationError(null);
+                }}
+                className="w-full text-xs font-mono p-2 rounded border border-border bg-surface text-ink focus-ring"
+              />
+              <span className="text-3xs text-ink-muted mt-1 block">
+                {opensAtInput
+                  ? `IST: ${formatIstDate(istInputToIso(opensAtInput))}`
+                  : 'No opening schedule set (opens immediately when status is open).'}
+              </span>
+            </div>
+
+            {/* Closes At */}
+            <div className="bg-surface-light p-3.5 rounded-lg border border-border-subtle">
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="window-closes-at" className="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-brand" />
+                  <span>Closes at (India Standard Time)</span>
+                </label>
+                {closesAtInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClosesAtInput('');
+                      setValidationError(null);
+                    }}
+                    className="text-2xs font-semibold text-status-error hover:underline flex items-center gap-1"
+                  >
+                    <XCircle className="w-3 h-3" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+              <input
+                type="datetime-local"
+                id="window-closes-at"
+                value={closesAtInput}
+                onChange={(e) => {
+                  setClosesAtInput(e.target.value);
+                  setValidationError(null);
+                }}
+                className="w-full text-xs font-mono p-2 rounded border border-border bg-surface text-ink focus-ring"
+              />
+              <span className="text-3xs text-ink-muted mt-1 block">
+                {closesAtInput
+                  ? `IST: ${formatIstDate(istInputToIso(closesAtInput))}`
+                  : 'No closing schedule set (remains open until manually paused).'}
+              </span>
+            </div>
+          </div>
+
+          {validationError && (
+            <div className="p-2.5 rounded bg-status-error/10 border border-status-error/30 text-status-error text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{validationError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <p className="text-2xs text-ink-muted italic">
+              Scheduled times take effect automatically; no action needed when the time arrives.
+            </p>
+
+            <Button
+              type="button"
+              variant="accent"
+              size="sm"
+              onClick={handleSaveSettings}
+              isLoading={settingsSaving}
+              leftIcon={<Save className="w-3.5 h-3.5" />}
+            >
+              Save Window Settings
+            </Button>
+          </div>
+        </div>
+      </Card>
 
       {/* Filter Toolbar */}
       <Card padding="md" variant="default" className="shadow-xs">

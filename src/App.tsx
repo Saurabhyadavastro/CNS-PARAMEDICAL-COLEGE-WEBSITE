@@ -13,6 +13,9 @@ import { Gallery } from './pages/Gallery';
 import { Notices } from './pages/Notices';
 import { Contact } from './pages/Contact';
 import { AdmissionApply } from './pages/AdmissionApply';
+import { ImportantLinks } from './pages/ImportantLinks';
+import { Syllabus } from './pages/Syllabus';
+import { PublicForm } from './pages/PublicForm';
 
 // Admin System Imports
 import { AdminAuthProvider } from './admin/AdminAuthContext';
@@ -24,6 +27,12 @@ import { AdminStaff } from './admin/pages/AdminStaff';
 import { AdminNotices } from './admin/pages/AdminNotices';
 import { AdminEnquiries } from './admin/pages/AdminEnquiries';
 import { AdminAdmissions } from './admin/pages/AdminAdmissions';
+import { AdminLinks } from './admin/pages/AdminLinks';
+import { AdminSyllabus } from './admin/pages/AdminSyllabus';
+import { AdminForms } from './admin/pages/AdminForms';
+import { AdminFormBuilder } from './admin/pages/AdminFormBuilder';
+import { AdminFormResponses } from './admin/pages/AdminFormResponses';
+import { AdminWhatsAppGroups } from './admin/pages/AdminWhatsAppGroups';
 
 // Automatically scroll to top on route navigation
 const ScrollToTop: React.FC = () => {
@@ -62,8 +71,11 @@ export const App: React.FC = () => {
                 <Route path="/faculty" element={<Faculty />} />
                 <Route path="/gallery" element={<Gallery />} />
                 <Route path="/notices" element={<Notices />} />
+                <Route path="/important-links" element={<ImportantLinks />} />
+                <Route path="/syllabus" element={<Syllabus />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/admission/apply" element={<AdmissionApply />} />
+                <Route path="/forms/:slug" element={<PublicForm />} />
               </Route>
 
               {/* Admin Area Authentication */}
@@ -80,7 +92,14 @@ export const App: React.FC = () => {
               >
                 <Route index element={<AdminDashboard />} />
                 <Route path="admissions" element={<AdminAdmissions />} />
+                <Route path="forms" element={<AdminForms />} />
+                <Route path="forms/new" element={<AdminFormBuilder />} />
+                <Route path="forms/:id/edit" element={<AdminFormBuilder />} />
+                <Route path="forms/:id/responses" element={<AdminFormResponses />} />
                 <Route path="enquiries" element={<AdminEnquiries />} />
+                <Route path="whatsapp-groups" element={<AdminWhatsAppGroups />} />
+                <Route path="syllabus" element={<AdminSyllabus />} />
+                <Route path="links" element={<AdminLinks />} />
                 <Route path="staff" element={<AdminStaff />} />
                 <Route path="notices" element={<AdminNotices />} />
               </Route>

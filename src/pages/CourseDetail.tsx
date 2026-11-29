@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { 
   Clock, 
@@ -9,7 +9,12 @@ import {
   Briefcase,
   Send,
   PhoneCall,
-  HelpCircle
+  HelpCircle,
+  Download,
+  AlertCircle,
+  RefreshCw,
+  Calendar,
+  ExternalLink
 } from 'lucide-react';
 import { siteConfig } from '../content/siteConfig';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
@@ -17,10 +22,23 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { SEO } from '../components/common/SEO';
 import { useEnquiryModal } from '../context/EnquiryModalContext';
+import { 
+  fetchSyllabus, 
+  getSyllabusPublicUrl, 
+  subscribeSyllabusChange, 
+  SyllabusItem, 
+  SyllabusCourse 
+} from '../lib/dataStore';
 
 interface CourseDetailProps {
   courseIdOverride?: string;
 }
+
+const COURSE_SYLLABUS_MAP: Record<string, SyllabusCourse> = {
+  anm: 'ANM',
+  gnm: 'GNM',
+  'bsc-nursing': 'B.Sc. Nursing',
+};
 
 export const CourseDetail: React.FC<CourseDetailProps> = ({ courseIdOverride }) => {
   const { openEnquiryModal } = useEnquiryModal();
@@ -28,6 +46,38 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseIdOverride }) 
   const activeId = courseIdOverride || paramCourseId;
 
   const course = siteConfig.courses.find((c) => c.id === activeId);
+
+  const syllabusCourse = activeId ? COURSE_SYLLABUS_MAP[activeId] : undefined;
+  const [syllabusItems, setSyllabusItems] = useState<SyllabusItem[]>([]);
+  const [isSyllabusLoading, setIsSyllabusLoading] = useState<boolean>(true);
+  const [syllabusError, setSyllabusError] = useState<string | null>(null);
+
+  const loadCourseSyllabus = async () => {
+    if (!syllabusCourse) {
+      setSyllabusItems([]);
+      setIsSyllabusLoading(false);
+      return;
+    }
+    setIsSyllabusLoading(true);
+    setSyllabusError(null);
+    try {
+      const data = await fetchSyllabus(syllabusCourse);
+      setSyllabusItems(data);
+    } catch (err: any) {
+      console.error('Error fetching course syllabus:', err);
+      setSyllabusError(err?.message || 'Unable to load syllabus documents.');
+    } finally {
+      setIsSyllabusLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCourseSyllabus();
+    const unsub = subscribeSyllabusChange(() => {
+      loadCourseSyllabus();
+    });
+    return unsub;
+  }, [syllabusCourse]);
 
   if (!course) {
     return <Navigate to="/courses" replace />;
@@ -227,6 +277,109 @@ export const CourseDetail: React.FC<CourseDetailProps> = ({ courseIdOverride }) 
                   </Card>
                 ))}
               </div>
+            </div>
+
+            {/* Downloadable Syllabus Documents */}
+            <div id="course-syllabus">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold text-ink flex items-center gap-2">
+                  <FileText className="w-6 h-6 text-brand" aria-hidden="true" />
+                  <span>Official Syllabus & Downloads</span>
+                </h2>
+                <Link
+                  to="/syllabus"
+                  className="text-xs sm:text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1"
+                >
+                  <span>All Syllabi</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {syllabusError && (
+                <div className="p-3.5 rounded-lg bg-status-error/10 border border-status-error/20 text-ink text-xs flex items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-2 text-status-error font-medium">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{syllabusError}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={loadCourseSyllabus}
+                    className="text-status-error hover:bg-status-error/10 text-xs py-1 h-auto"
+                    leftIcon={<RefreshCw className="w-3 h-3" />}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              )}
+
+              {isSyllabusLoading ? (
+                <div className="space-y-3">
+                  {[1, 2].map((k) => (
+                    <Card key={k} variant="default" padding="md" className="animate-pulse">
+                      <div className="h-4 bg-border-subtle rounded w-1/3 mb-2" />
+                      <div className="h-5 bg-border-subtle rounded w-3/4 mb-3" />
+                      <div className="h-8 bg-border-subtle rounded w-28" />
+                    </Card>
+                  ))}
+                </div>
+              ) : syllabusItems.length === 0 ? (
+                <Card variant="surface-light" padding="md" className="border-dashed text-center py-6">
+                  <BookOpen className="w-8 h-8 text-ink-light mx-auto mb-2 opacity-50" />
+                  <p className="text-xs sm:text-sm font-medium text-ink">
+                    No official PDF uploaded for {course.code} yet.
+                  </p>
+                  <p className="text-2xs sm:text-xs text-ink-muted mt-0.5">
+                    Curriculum outlines and academic guidelines are updated regularly by college authorities.
+                  </p>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {syllabusItems.map((item) => {
+                    const downloadUrl = getSyllabusPublicUrl(item.file_path);
+                    return (
+                      <Card
+                        key={item.id}
+                        variant="default"
+                        padding="md"
+                        className="flex flex-col justify-between hover:shadow-card-hover transition-all border-border-subtle group hover:border-brand/40"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <Badge variant="navy" size="sm">
+                              {item.course}
+                            </Badge>
+                            {item.year_label && (
+                              <Badge variant="accent" size="sm">
+                                <Calendar className="w-3 h-3 mr-1" />
+                                {item.year_label}
+                              </Badge>
+                            )}
+                          </div>
+                          <h3 className="text-sm sm:text-base font-bold text-ink group-hover:text-brand transition-colors line-clamp-2">
+                            {item.title}
+                          </h3>
+                          <p className="text-2xs text-ink-light font-mono truncate mt-1.5">
+                            {item.file_name}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 mt-3 border-t border-border-subtle">
+                          <a
+                            href={downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-brand text-white hover:bg-brand-dark transition-colors shadow-xs focus-ring"
+                          >
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                            <span>Download Syllabus PDF</span>
+                          </a>
+                        </div>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Career Opportunities */}
